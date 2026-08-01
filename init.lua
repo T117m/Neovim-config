@@ -18,7 +18,7 @@ vim.opt.ignorecase = true
 vim.opt.smartcase = true
 vim.opt.incsearch = true
 vim.opt.signcolumn = "yes"
-vim.opt.colorcolumn = "101"
+vim.opt.colorcolumn = "80"
 vim.opt.autoread = true
 vim.opt.updatetime = 500
 vim.opt.undofile = true
@@ -33,6 +33,8 @@ vim.opt.path:append("**")
 vim.opt.swapfile = false
 vim.opt.winborder = "double"
 vim.cmd("set completeopt+=noselect")
+vim.opt.langmap =
+"ФИСВУАПРШОЛДЬТЩЗЙКЫЕГМЦЧНЯ;ABCDEFGHIJKLMNOPQRSTUVWXYZ,фисвуапршолдьтщзйкыегмцчня;abcdefghijklmnopqrstuvwxyz,ЖЭ;:\""
 
 -- Keybinds --
 vim.keymap.set("n", "\\", vim.cmd.Ex)
@@ -87,8 +89,9 @@ vim.opt.maxmempattern = 20000
 -- Package Management --
 vim.pack.add({
     { src = "https://github.com/vague2k/vague.nvim" },
+    { src = "https://github.com/yonlu/omni.vim" },
     { src = "https://github.com/echasnovski/mini.pick" },
-    { src = "https://github.com/nvim-treesitter/nvim-treesitter" },
+    { src = "https://github.com/nvim-treesitter/nvim-treesitter", branch = "main" },
     { src = "https://github.com/neovim/nvim-lspconfig" },
     { src = "https://github.com/chomosuke/typst-preview.nvim" },
     { src = "https://github.com/Saghen/blink.cmp" },
@@ -99,6 +102,12 @@ vim.pack.add({
 require("mason").setup()
 
 -- LSP --
+vim.lsp.config("gopls", {
+    settings = {
+        completeUnimported = true,
+    },
+})
+
 vim.lsp.config['tinymist'] = {
     filetypes = { "typst", "typ" },
     settings = {
@@ -117,57 +126,79 @@ vim.lsp.config("lua_ls", {
 })
 
 -- vim.lsp.config("ols", {
-    -- filetypes = { "odin" },
-    -- settings = {
-        -- diagnostics = {
-            -- enable = true,
-        -- },
-    -- },
-    -- init_options = {
-        -- checker_args = "-vet -strict-style",
-    -- },
+-- filetypes = { "odin" },
+-- settings = {
+-- diagnostics = {
+-- enable = true,
+-- },
+-- },
+-- init_options = {
+-- checker_args = "-vet -strict-style",
+-- },
 -- })
 
-vim.lsp.enable({ "ols", "lua_ls", "gopls", "zls", "tinymist", "nimlangserver" })
+vim.lsp.enable({ "ols", "lua_ls", "gopls", "tinymist", "templ", "htmx-lsp" })
 
 -- Autocompletion
 require("blink.cmp").setup({
     signature = { enabled = true },
     completion = {
-    list = { selection = { preselect = false, auto_insert = true }, },
+        list = { selection = { preselect = false, auto_insert = true }, },
         documentation = { auto_show = true, auto_show_delay_ms = 500 },
         -- menu = {
-            -- auto_show = true,
-            -- draw = {
-                -- treesitter = { "lsp" },
-                -- columns = { { "label", "label_description", gap = 1 }, { "kind_icon", "kind" } },
-            -- },
+        -- auto_show = true,
+        -- draw = {
+        -- treesitter = { "lsp" },
+        -- columns = { { "label", "label_description", gap = 1 }, { "kind_icon", "kind" } },
+        -- },
         -- },
     },
     fuzzy = { implementation = "lua" },
 })
 
 -- TreeSitter --
-require 'nvim-treesitter.configs'.setup {
-    ensure_installed = {
-        "zig", "cpp", "c", "css", "html", "javascript", "lua", "go", "odin", "bash", "typst", "nim",
-    },
-    sync_install = false,
-    auto_install = true,
-    highlight = {
-        enable = true,
-        additional_vim_regex_highlighting = true,
-    },
+require 'nvim-treesitter'.install {
+    "zig", "cpp", "c", "css", "html", "javascript", "lua", "go", "odin", "bash", "typst", "nim", "asm",
 }
+
+vim.api.nvim_create_autocmd('FileType', {
+    callback = function() pcall(vim.treesitter.start) end,
+})
+-- require 'nvim-treesitter.configs'.setup {
+--     ensure_installed = {
+--         "zig", "cpp", "c", "css", "html", "javascript", "lua", "go", "odin", "bash", "typst", "nim",
+--     },
+--     sync_install = false,
+--     auto_install = true,
+--     highlight = {
+--         enable = true,
+--         additional_vim_regex_highlighting = true,
+--     },
+-- }
 
 -- mini.pick (not that i use it that much tbh) --
 -- require "mini.pick".setup()
 -- vim.keymap.set("n", "<leader>h", ":Pick help<CR>")
 
+-- go imports
+vim.api.nvim_create_autocmd('BufWritePre', {
+    pattern = '*.go',
+    callback = function()
+        -- Triggers the gopls code action specifically for organizing imports
+        vim.lsp.buf.code_action({
+            context = {
+                only = { 'source.organizeImports' }
+            },
+            apply = true
+        })
+    end
+})
+
 -- Colorscheme --
 vim.cmd("colorscheme vague")
 -- vim.cmd(":hi statusline guifg=#53ad71")
-vim.cmd(":hi statusline guibg=black")
+-- vim.cmd(":hi statusline guibg=black")
+vim.api.nvim_set_hl(0, 'Normal', { bg = '#000000' })
 
 -- Custom statusline --
 vim.opt.showmode = false
